@@ -1,0 +1,50 @@
+services:
+  mongo:
+    image: mongo:7
+    container_name: pokedex-mongo
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping').ok", "--quiet"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: pokedex-backend
+    restart: unless-stopped
+    depends_on:
+      mongo:
+        condition: service_healthy
+    environment:
+      PORT: ${PORT:-3000}
+      MONGO_URI: ${MONGO_URI:-mongodb://mongo:27017/pokedex}
+      POKEAPI_BASE_URL: ${POKEAPI_BASE_URL:-https://pokeapi.co/api/v2}
+      POKEAPI_TIMEOUT_MS: ${POKEAPI_TIMEOUT_MS:-10000}
+      POKEMON_CACHE_MAX_SIZE: ${POKEMON_CACHE_MAX_SIZE:-500}
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:5173}
+      LISTS_MAX_FILE_BYTES: ${LISTS_MAX_FILE_BYTES:-262144}
+    ports:
+      - "${PORT:-3000}:${PORT:-3000}"
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:3000}
+    container_name: pokedex-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "5173:80"
+
+volumes:
+  mongo-data:
