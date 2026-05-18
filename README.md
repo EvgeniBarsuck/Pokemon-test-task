@@ -1,59 +1,59 @@
-# Pokédex Collections — гайд по запуску
+# Pokédex Collections — Setup Guide
 
-Стек: NestJS (backend) + MongoDB + React/Vite (frontend). Поднимается одной командой через Docker Compose.
+Stack: NestJS (backend) + MongoDB + React/Vite (frontend). Runs with a single Docker Compose command.
 
-## Требования
+## Requirements
 
-- **Docker** и **Docker Compose v2** (`docker compose ...`)
-- Свободные порты: **5173** (frontend), **3000** (backend), **27017** (MongoDB)
+- **Docker** and **Docker Compose v2** (`docker compose ...`)
+- Free ports: **5173** (frontend), **3000** (backend), **27017** (MongoDB)
 
-> Если `27017` уже занят локальной Mongo — остановите её (`brew services stop mongodb-community`) или измените маппинг порта в `docker-compose.yml`.
+> If port `27017` is already in use by a local MongoDB instance — stop it (`brew services stop mongodb-community`) or change the port mapping in `docker-compose.yml`.
 
-## Запуск
+## Running
 
-Из корня проекта:
+From the project root:
 
 ```bash
 docker compose up -d --build
 ```
 
-После сборки:
+Once started:
 
 - UI: <http://localhost:5173>
 - API: <http://localhost:3000>
 - Swagger: <http://localhost:3000/docs>
 - MongoDB: `mongodb://localhost:27017/pokedex`
 
-Проверить, что всё поднялось:
+Verify everything is up:
 
 ```bash
 docker compose ps
 curl http://localhost:3000/health
 ```
 
-## Управление
+## Management
 
 ```bash
-# логи всех сервисов
+# logs for all services
 docker compose logs -f
 
-# логи одного сервиса
+# logs for a single service
 docker compose logs -f backend
 
-# пересобрать только backend / frontend после изменений
+# rebuild only backend / frontend after changes
 docker compose up -d --build backend
 docker compose up -d --build frontend
 
-# остановить
+# stop
 docker compose down
 
-# остановить и удалить данные MongoDB
+# stop and remove MongoDB data
 docker compose down -v
 ```
 
-## Локальный запуск без Docker (опционально)
+## Local Development Without Docker (optional)
 
-Требуется **Node.js 20+** и работающая MongoDB на `localhost:27017`.
+Requires **Node.js 24+** and a running MongoDB on `localhost:27017`.
 
 ```bash
 # backend
@@ -62,21 +62,28 @@ cp .env.example .env
 npm install
 npm run start:dev          # http://localhost:3000
 
-# frontend (в другом терминале)
+# frontend (in a separate terminal)
 cd frontend
+cp .env.example .env
 npm install
-VITE_API_URL=http://localhost:3000 npm run dev   # http://localhost:5173
+npm run dev                # http://localhost:5173
 ```
 
-## Переменные окружения backend
+## Environment Variables
 
-Файл `backend/.env.example`:
+Copy `.env.example` to `.env` and adjust as needed.
 
-```env
-PORT=3000
-MONGO_URI=mongodb://localhost:27017/pokedex
-POKEAPI_BASE_URL=https://pokeapi.co/api/v2
-CORS_ORIGIN=http://localhost:5173
-```
+**Docker Compose** reads the root `.env`. All variables have built-in defaults, so it works out of the box without a `.env` file.
 
-В Docker Compose значения уже проставлены — отдельный `.env` не нужен.
+**Local development** uses `backend/.env` and `frontend/.env` separately — see the `.env.example` in each directory.
+
+| Variable | Default | Description |
+|---|---|---|
+| `PORT` | `3000` | Backend HTTP port |
+| `MONGO_URI` | `mongodb://mongo:27017/pokedex` | MongoDB connection string |
+| `POKEAPI_BASE_URL` | `https://pokeapi.co/api/v2` | PokeAPI base URL |
+| `POKEAPI_TIMEOUT_MS` | `10000` | PokeAPI request timeout (ms) |
+| `POKEMON_CACHE_MAX_SIZE` | `500` | In-memory Pokémon cache size |
+| `CORS_ORIGIN` | `http://localhost:5173` | Allowed CORS origin |
+| `LISTS_MAX_FILE_BYTES` | `262144` | Max upload file size (bytes) |
+| `VITE_API_URL` | `http://localhost:3000` | Backend URL used by the frontend |
